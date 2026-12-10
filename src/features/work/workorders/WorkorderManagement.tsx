@@ -28,14 +28,16 @@ const WorkorderManagement = () => {
   const urlIsReviewed = searchParams.get('is_reviewed');
 
   // Filter and pagination state
+  // searchValue is the applied search (set on Enter); searchDraft is what is typed in the box.
   const [searchValue, setSearchValue] = useState('');
+  const [searchDraft, setSearchDraft] = useState('');
   const [typeFilter, setTypeFilter] = useState('all');
   const [priorityFilter, setPriorityFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
 
-  const debouncedSearch = useDebounce(searchValue, 400);
+  const debouncedSearch = searchValue; // already applied on Enter, so no extra wait
 
   // Fetch workorders — search sent to server, other filters applied client-side
   const {
@@ -91,16 +93,8 @@ const WorkorderManagement = () => {
       results = results.filter(workorder => workorder.approval_status === statusFilter);
     }
 
-    // Search filter
-    if (searchValue) {
-      const searchLower = searchValue.toLowerCase();
-      results = results.filter(workorder =>
-        workorder.work_order_number.toLowerCase().includes(searchLower) ||
-        workorder.description?.toLowerCase().includes(searchLower) ||
-        workorder.category_detail?.name.toLowerCase().includes(searchLower) ||
-        workorder.facility_detail?.name.toLowerCase().includes(searchLower)
-      );
-    }
+    // Search: done by the server across all work orders (number, description, invoice, PO,
+    // facility, category, payee/vendor), so the results are not filtered again here.
 
     // Type filter
     if (typeFilter && typeFilter !== 'all') {
@@ -260,13 +254,20 @@ const WorkorderManagement = () => {
               </div>
               <Input
                 placeholder={t('workOrder.searchPlaceholder')}
-                value={searchValue}
-                onChange={(e) => handleSearch(e.target.value)}
-                className="pl-11 pr-10 h-11 rounded-xl border-gray-200 bg-white shadow-sm focus:border-green-500 focus:ring-2 focus:ring-green-100 transition-all duration-200 placeholder:text-gray-400"
+                value={searchDraft}
+                onChange={(e) => setSearchDraft(e.target.value)}
+                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleSearch(searchDraft.trim()); } }}
+                title="Press Enter to search"
+                enterKeyHint="search"
+                className="pl-11 pr-36 h-11 rounded-xl border-gray-200 bg-white shadow-sm focus:border-green-500 focus:ring-2 focus:ring-green-100 transition-all duration-200 placeholder:text-gray-400"
               />
-              {searchValue && (
+              <span className="absolute inset-y-0 right-9 hidden sm:flex items-center text-xs text-gray-400 pointer-events-none">
+                Press Enter to search
+              </span>
+              {searchDraft && (
                 <button
-                  onClick={() => handleSearch('')}
+                  onClick={() => { setSearchDraft(''); handleSearch(''); }}
+                  aria-label="Clear search"
                   className="absolute inset-y-0 right-3 flex items-center text-gray-400 hover:text-gray-600 transition-colors"
                   type="button"
                 >
@@ -326,6 +327,7 @@ const WorkorderManagement = () => {
             variant="outline"
             onClick={() => {
               setSearchValue('');
+              setSearchDraft('');
               setTypeFilter('all');
               setPriorityFilter('all');
               setStatusFilter('all');

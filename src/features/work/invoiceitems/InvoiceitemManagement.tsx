@@ -47,6 +47,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { useTypedTranslation } from '@/hooks/useTypedTranslation';
+import { useServerSearch } from '@/hooks/crud/useServerSearch';
 
 const InvoiceitemManagement = () => {
   const { t } = useTypedTranslation('work');
@@ -64,23 +65,22 @@ const InvoiceitemManagement = () => {
   // Check if user can edit/delete (SUPER ADMIN, ADMIN, REQUESTER)
   const canEdit = user?.role === 'SUPER ADMIN' || user?.role === 'ADMIN' || user?.role === 'REQUESTER';
 
-  // Debounce search query
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setDebouncedSearchQuery(searchQuery);
-      setCurrentPage(1); // Reset to first page when search changes
-    }, 300);
-
-    return () => clearTimeout(timer);
-  }, [searchQuery]);
+  // The search is applied when the user presses Enter (debouncedSearchQuery = the applied search).
+  const applySearch = (value: string) => {
+    setDebouncedSearchQuery(value.trim());
+    setCurrentPage(1);
+  };
 
   // Fetch all data without server-side filtering
   const { data: rawData, isLoading, error } = useInvoiceItemsQuery();
+  // While searching: matches across ALL invoices (not just the first page), from the server.
+  const searchHits = useServerSearch<InvoiceItem>('work/api/invoices/', debouncedSearchQuery);
+  const sourceResults = searchHits ?? rawData?.results;
   const deleteMutation = useDeleteInvoiceItemMutation();
 
   // Client-side filtering and pagination
   const filteredAndPaginatedData = useMemo(() => {
-    if (!rawData?.results) {
+    if (!sourceResults) {
       return {
         results: [],
         count: 0,
@@ -90,28 +90,8 @@ const InvoiceitemManagement = () => {
       };
     }
 
-    let filteredResults = [...rawData.results];
-
-    // Apply search filter
-    if (debouncedSearchQuery.trim()) {
-      const query = debouncedSearchQuery.toLowerCase().trim();
-      filteredResults = filteredResults.filter((invoiceItem) => {
-        const searchableFields = [
-          invoiceItem.invoice_number,
-          invoiceItem.total_amount,
-          invoiceItem.currency,
-          invoiceItem.status,
-          invoiceItem.notes || '',
-          `II-${invoiceItem.id}`,
-          invoiceItem.work_order ? `WO-${invoiceItem.work_order}` : '',
-          invoiceItem.work_completion ? `WOC-${invoiceItem.work_completion}` : '',
-        ];
-        
-        return searchableFields.some(field => 
-          field.toString().toLowerCase().includes(query)
-        );
-      });
-    }
+    // Search: done by the server across all invoices (see searchHits above).
+    const filteredResults = [...sourceResults];
 
     // Calculate pagination
     const totalCount = filteredResults.length;
@@ -130,7 +110,7 @@ const InvoiceitemManagement = () => {
       startItem,
       endItem
     };
-  }, [rawData?.results, debouncedSearchQuery, currentPage, pageSize]);
+  }, [sourceResults, currentPage, pageSize]);
 
   // Handle search
   const handleSearch = (value: string) => {
@@ -216,15 +196,17 @@ const InvoiceitemManagement = () => {
           placeholder={t('invoiceItem.searchPlaceholder')}
           value={searchQuery}
           onChange={(e) => handleSearch(e.target.value)}
-          className="pl-11 pr-10 h-11 rounded-xl border-gray-200 bg-white shadow-sm focus:border-green-500 focus:ring-2 focus:ring-green-100 transition-all duration-200 placeholder:text-gray-400"
+          onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); applySearch(searchQuery); } }}
+          title="Press Enter to search"
+          enterKeyHint="search"
+          className="pl-11 pr-36 h-11 rounded-xl border-gray-200 bg-white shadow-sm focus:border-green-500 focus:ring-2 focus:ring-green-100 transition-all duration-200 placeholder:text-gray-400"
         />
         <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1">
-          {searchQuery !== debouncedSearchQuery && (
-            <div className="animate-spin rounded-full h-4 w-4 border-2 border-green-500 border-t-transparent"></div>
-          )}
-          {searchQuery && searchQuery === debouncedSearchQuery && (
+          <span className="hidden sm:inline text-xs text-gray-400 pointer-events-none">Press Enter to search</span>
+          {searchQuery && (
             <button
-              onClick={() => setSearchQuery('')}
+              onClick={() => { setSearchQuery(''); applySearch(''); }}
+              aria-label="Clear search"
               className="text-gray-400 hover:text-gray-600 transition-colors"
               type="button"
             >

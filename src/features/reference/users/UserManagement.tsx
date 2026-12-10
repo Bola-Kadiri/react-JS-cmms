@@ -17,6 +17,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useFeatureAccess } from '@/hooks/useFeatureAccess';
 import { PermissionGuard } from '@/components/PermissionGuard';
 import { useTypedTranslation } from '@/hooks/useTypedTranslation';
+import { useServerSearch } from '@/hooks/crud/useServerSearch';
 
 const UserManagement = () => {
   const { t } = useTypedTranslation('accounts');
@@ -47,19 +48,14 @@ const UserManagement = () => {
   const deleteUserMutation = useDeleteUser();
 
   // Client-side filtering logic
+  // While searching: matches across ALL records (not just the first page), from the server.
+  const searchHits = useServerSearch<any>('accounts/api/users/', searchValue);
   const filteredData = useMemo(() => {
-    let results = [...(data.results || [])];
+    let results = [...((searchHits ?? data.results) || [])];
 
     // Search filter - search by first name, last name, and email
-    if (searchValue) {
-      const searchLower = searchValue.toLowerCase();
-      results = results.filter(user =>
-        user.first_name.toLowerCase().includes(searchLower) ||
-        user.last_name.toLowerCase().includes(searchLower) ||
-        user.email.toLowerCase().includes(searchLower)
-      );
-    }
-
+    // Search: done by the server across all records (searchHits).
+    
     // Status filter
     if (statusFilter && statusFilter !== 'all') {
       results = results.filter(user => user.status === statusFilter);
@@ -76,7 +72,7 @@ const UserManagement = () => {
     }
 
     return results;
-  }, [data.results, searchValue, statusFilter, genderFilter, rolesFilter]);
+  }, [searchHits, data.results, searchValue, statusFilter, genderFilter, rolesFilter]);
 
   // Client-side pagination
   const paginatedData = useMemo(() => {

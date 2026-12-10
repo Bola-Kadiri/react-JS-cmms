@@ -1,9 +1,10 @@
-// src/components/ui/search-filter.tsx
-import { useState, useEffect, useRef } from 'react';
+// src/components/SearchFilter.tsx
+// The search runs when the user presses Enter (not on every key). Clearing the box (the X)
+// shows the full list again straight away.
+import { useState, useRef } from 'react';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Search, X } from 'lucide-react';
-import { useDebounce } from '@/hooks/useDebounce';
 
 interface SearchFilterProps {
   onSearch: (value: string) => void;
@@ -15,6 +16,7 @@ interface SearchFilterProps {
   }[];
   placeholder?: string;
   initialSearchValue?: string;
+  /** No longer used: the search runs on Enter. Kept so existing pages still compile. */
   debounceMs?: number;
 }
 
@@ -24,21 +26,17 @@ export function SearchFilter({
   filters = [],
   placeholder = 'Search...',
   initialSearchValue = '',
-  debounceMs = 300,
 }: SearchFilterProps) {
   const [searchValue, setSearchValue] = useState(initialSearchValue);
-  const debouncedSearchValue = useDebounce(searchValue, debounceMs);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // Apply the debounced search value
-  useEffect(() => {
-    if (onSearch && typeof onSearch === 'function') {
-      onSearch(debouncedSearchValue);
-    }
-  }, [debouncedSearchValue, onSearch]);
+  const runSearch = (value: string) => {
+    if (typeof onSearch === 'function') onSearch(value.trim());
+  };
 
   const handleClear = () => {
     setSearchValue('');
+    runSearch('');
     if (inputRef.current) {
       inputRef.current.focus();
     }
@@ -54,12 +52,24 @@ export function SearchFilter({
           ref={inputRef}
           value={searchValue}
           onChange={(e) => setSearchValue(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault(); // never submits a surrounding form
+              runSearch(searchValue);
+            }
+          }}
           placeholder={placeholder}
-          className="pl-11 pr-10 h-11 rounded-xl border-gray-200 bg-white shadow-sm focus:border-green-500 focus:ring-2 focus:ring-green-100 transition-all duration-200 placeholder:text-gray-400"
+          title="Press Enter to search"
+          enterKeyHint="search"
+          className="pl-11 pr-36 h-11 rounded-xl border-gray-200 bg-white shadow-sm focus:border-green-500 focus:ring-2 focus:ring-green-100 transition-all duration-200 placeholder:text-gray-400"
         />
+        <span className="absolute inset-y-0 right-9 hidden sm:flex items-center text-xs text-gray-400 pointer-events-none">
+          Press Enter to search
+        </span>
         {searchValue && (
           <button
             onClick={handleClear}
+            aria-label="Clear search"
             className="absolute inset-y-0 right-3 flex items-center text-gray-400 hover:text-gray-600 transition-colors"
             type="button"
           >

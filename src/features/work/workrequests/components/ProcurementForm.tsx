@@ -20,6 +20,7 @@ import { useVendorsQuery } from '@/hooks/vendor/useVendorQueries';
 import { useFormatters } from '@/utils/formatters';
 import { toast } from '@/components/ui/use-toast';
 import { keepUploadable } from '@/lib/uploadLimits';
+import SearchableSelect from '@/components/SearchableSelect';
 
 // 'save-quotation': fills in Quotation/PO/Vendor as its own step, from the
 // Quotation accordion — no longer bundled with actually approving (see
@@ -270,19 +271,16 @@ export const ProcurementForm = ({
                       Vendor on PO{' '}
                       <span className="text-gray-400 font-normal">(optional — leave as original if unchanged)</span>
                     </FormLabel>
-                    <Select value={field.value} onValueChange={field.onChange}>
-                      <FormControl>
-                        <SelectTrigger className="h-10">
-                          <SelectValue placeholder="Use original vendor from invoice" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value={NO_VENDOR_VALUE}>Use original vendor from invoice</SelectItem>
-                        {vendors.map((v) => (
-                          <SelectItem key={v.id} value={String(v.id)}>{v.name}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <FormControl>
+                      <SearchableSelect className="h-10"
+                        value={field.value}
+                        onChange={field.onChange}
+                        placeholder="Use original vendor from invoice"
+                        searchPlaceholder="Type a vendor name…"
+                        emptyText="No vendor found"
+                        options={[{ value: NO_VENDOR_VALUE, label: 'Use original vendor from invoice' }, ...vendors.map((v: any) => ({ value: String(v.id), label: v.name }))]}
+                      />
+                    </FormControl>
                     {field.value !== NO_VENDOR_VALUE && (
                       <p className="text-xs text-amber-600 mt-1">PO will be raised against the alternative vendor selected above.</p>
                     )}
@@ -479,18 +477,16 @@ export const ProcurementForm = ({
                   <FormLabel className="text-sm font-medium text-gray-700">
                     Alternative Vendor<span className="text-red-500 ml-1">*</span>
                   </FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value}>
-                    <FormControl>
-                      <SelectTrigger className="h-10">
-                        <SelectValue placeholder="Select alternative vendor" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {vendors.map((v) => (
-                        <SelectItem key={v.id} value={String(v.id)}>{v.name}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <FormControl>
+                    <SearchableSelect className="h-10"
+                      value={field.value}
+                      onChange={field.onChange}
+                      placeholder="Select alternative vendor"
+                      searchPlaceholder="Type a vendor name…"
+                      emptyText="No vendor found"
+                      options={vendors.map((v: any) => ({ value: String(v.id), label: v.name }))}
+                    />
+                  </FormControl>
                   <FormMessage />
                 </FormItem>
               )} />

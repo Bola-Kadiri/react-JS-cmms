@@ -14,6 +14,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import SuperAdminReason from '@/components/SuperAdminReason';
+import SearchableSelect from '@/components/SearchableSelect';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -344,14 +345,16 @@ const Stage2Panel = ({ slug, number }: Props) => {
               <div className="grid gap-4 md:grid-cols-2">
                 <div className="space-y-2">
                   <label className="text-sm font-medium text-gray-700">Vendor<span className="text-red-500 ml-1">*</span></label>
-                  <Select value={vendor ? String(vendor) : undefined} onValueChange={(v) => setVendor(Number(v))}>
-                    <SelectTrigger><SelectValue placeholder="Select the vendor" /></SelectTrigger>
-                    <SelectContent>
-                      {vendors.map((v: any) => (
-                        <SelectItem key={v.id} value={String(v.id)}>{v.name}{v.has_bank_details === false ? ' (no bank details)' : ''}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <SearchableSelect
+                    value={vendor ? String(vendor) : undefined}
+                    onChange={(v) => setVendor(Number(v))}
+                    placeholder="Select the vendor"
+                    searchPlaceholder="Type a vendor name…"
+                    emptyText="No vendor found"
+                    options={vendors.map((v: any) => ({
+                      value: String(v.id), label: v.name, hint: v.has_bank_details === false ? ' (no bank details)' : '',
+                    }))}
+                  />
                   <p className="text-xs text-gray-500">Only vendors with bank details can be submitted.</p>
                 </div>
                 <div className="space-y-2">

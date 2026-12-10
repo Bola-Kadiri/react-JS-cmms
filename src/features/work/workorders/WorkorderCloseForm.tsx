@@ -12,6 +12,7 @@ import { Loader2, CheckCircle, Star } from 'lucide-react';
 import { useSetWorkorderStatus } from '@/hooks/workorder/useWorkorderQueries';
 import { useVendorsQuery } from '@/hooks/vendor/useVendorQueries';
 import { useUsersQuery } from '@/hooks/user/useUserQueries';
+import SearchableSelect from '@/components/SearchableSelect';
 
 interface WorkorderCloseFormProps {
   isOpen: boolean;
@@ -97,18 +98,16 @@ export const WorkorderCloseForm = ({
                   <FormLabel className="text-sm font-medium text-gray-700">
                     Vendor<span className="text-red-500 ml-1">*</span>
                   </FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value}>
-                    <FormControl>
-                      <SelectTrigger className="h-10">
-                        <SelectValue placeholder="Select vendor" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {vendors.map((v) => (
-                        <SelectItem key={v.id} value={String(v.id)}>{v.name}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <FormControl>
+                    <SearchableSelect className="h-10"
+                      value={field.value}
+                      onChange={field.onChange}
+                      placeholder="Select vendor"
+                      searchPlaceholder="Type a vendor name…"
+                      emptyText="No vendor found"
+                      options={vendors.map((v: any) => ({ value: String(v.id), label: v.name }))}
+                    />
+                  </FormControl>
                   <FormMessage />
                 </FormItem>
               )} />

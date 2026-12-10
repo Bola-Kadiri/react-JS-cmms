@@ -20,6 +20,7 @@ import { usePurchaseorderQuery, useCreatePurchaseorder, useUpdatePurchaseorder }
 import { useList } from '@/hooks/crud/useCrudOperations';
 import { toast } from '@/components/ui/use-toast';
 import { keepUploadable } from '@/lib/uploadLimits';
+import SearchableSelect from '@/components/SearchableSelect';
 
 const ownerEndpoint = 'accounts/api/users/';
 const vendorEndpoint = 'accounts/api/vendors/';
@@ -378,23 +379,16 @@ const PurchaseorderForm = () => {
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>Vendor<span className="text-red-500 ml-1">*</span></FormLabel>
-                        <Select 
-                          onValueChange={(value) => field.onChange(Number(value))}
-                          value={field.value?.toString()}
-                        >
-                          <FormControl>
-                            <SelectTrigger>
-                              <SelectValue placeholder="Select vendor" />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            {vendors.map(vendor => (
-                              <SelectItem key={vendor.id} value={String(vendor.id)}>
-                                {vendor.name}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
+                        <FormControl>
+                          <SearchableSelect
+                            value={field.value?.toString()}
+                            onChange={(value) => field.onChange(Number(value))}
+                            placeholder="Select vendor"
+                            searchPlaceholder="Type a vendor name…"
+                            emptyText="No vendor found"
+                            options={vendors.map((vendor: any) => ({ value: String(vendor.id), label: vendor.name }))}
+                          />
+                        </FormControl>
                         <FormMessage />
                       </FormItem>
                     )}

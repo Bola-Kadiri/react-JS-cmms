@@ -63,7 +63,9 @@ export const ModelManagement: React.FC = () => {
   const [filters, setFilters] = useState<FilterState>({ subcategory: '', manufacturer: '' });
   const [modelToDelete, setModelToDelete] = useState<Model | null>(null);
 
-  const debouncedSearchTerm = useDebounce(searchTerm, 300);
+  // The search is applied when the user presses Enter.
+  const [appliedSearch, setAppliedSearch] = useState('');
+  const debouncedSearchTerm = appliedSearch;
   const deleteModel = useDeleteModel();
 
   const { data: response, isLoading, error } = useModels();
@@ -175,7 +177,7 @@ export const ModelManagement: React.FC = () => {
 
   const clearFilters = () => {
     setFilters({ subcategory: '', manufacturer: '' });
-    setSearchTerm('');
+    setSearchTerm(''); setAppliedSearch('');
     setSort({ field: null, order: 'asc' });
   };
 
@@ -214,6 +216,8 @@ export const ModelManagement: React.FC = () => {
               <Input
                 placeholder={t('model.searchPlaceholder')}
                 value={searchTerm}
+                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); setAppliedSearch(searchTerm.trim()); } }}
+                title="Press Enter to search"
                 onChange={handleSearchChange}
                 className="pl-10"
               />

@@ -18,6 +18,7 @@ import { Facility } from '@/types/facility';
 import { useFeatureAccess } from '@/hooks/useFeatureAccess';
 import { PermissionGuard } from '@/components/PermissionGuard';
 import { useTypedTranslation } from '@/hooks/useTypedTranslation';
+import { useServerSearch } from '@/hooks/crud/useServerSearch';
 
 const PersonnelManagement = () => {
   const { t } = useTypedTranslation('accounts');
@@ -53,20 +54,14 @@ const PersonnelManagement = () => {
   const deletePersonnelMutation = useDeletePersonnel();
 
   // Client-side filtering logic
+  // While searching: matches across ALL records (not just the first page), from the server.
+  const searchHits = useServerSearch<any>('accounts/api/personnels/', searchValue);
   const filteredData = useMemo(() => {
-    let results = [...(data.results || [])];
+    let results = [...((searchHits ?? data.results) || [])];
 
     // Search filter
-    if (searchValue) {
-      const searchLower = searchValue.toLowerCase();
-      results = results.filter(personnel =>
-        (personnel.first_name && personnel.first_name.toLowerCase().includes(searchLower)) ||
-        (personnel.last_name && personnel.last_name.toLowerCase().includes(searchLower)) ||
-        (personnel.email && personnel.email.toLowerCase().includes(searchLower)) ||
-        (personnel.staff_number && personnel.staff_number.toLowerCase().includes(searchLower))
-      );
-    }
-
+    // Search: done by the server across all records (searchHits).
+    
     // Status filter
     if (statusFilter) {
       results = results.filter(personnel => personnel.status === statusFilter);
@@ -78,7 +73,7 @@ const PersonnelManagement = () => {
     }
 
     return results;
-  }, [data.results, searchValue, statusFilter, facilityFilter]);
+  }, [searchHits, data.results, searchValue, statusFilter, facilityFilter]);
 
   // Client-side pagination
   const paginatedData = useMemo(() => {

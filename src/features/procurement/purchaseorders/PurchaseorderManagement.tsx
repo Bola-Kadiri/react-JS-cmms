@@ -17,6 +17,7 @@ import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { format } from 'date-fns';
 import { useTypedTranslation } from '@/hooks/useTypedTranslation';
+import { useServerSearch } from '@/hooks/crud/useServerSearch';
 
 const PurchaseorderManagement = () => {
   const { t } = useTypedTranslation('procurement');
@@ -43,27 +44,21 @@ const PurchaseorderManagement = () => {
   const deletePurchaseorderMutation = useDeletePurchaseorder();
 
   // Client-side filtering logic
+  // While searching: matches across ALL records (not just the first page), from the server.
+  const searchHits = useServerSearch<any>('procurement/api/purchase-orders/', searchValue);
   const filteredData = useMemo(() => {
-    let results = [...(data.results || [])];
+    let results = [...((searchHits ?? data.results) || [])];
     
     // Search filter - search by type and requested by
-    if (searchValue) {
-      const searchLower = searchValue.toLowerCase();
-      results = results.filter(purchaseorder => 
-        purchaseorder.type.toLowerCase().includes(searchLower) ||
-        purchaseorder.requested_by_detail?.first_name.toLowerCase().includes(searchLower) ||
-        purchaseorder.requested_by_detail?.last_name.toLowerCase().includes(searchLower) ||
-        purchaseorder.vendor_detail?.name.toLowerCase().includes(searchLower)
-      );
-    }
-    
+    // Search: done by the server across all records (searchHits).
+        
     // Status filter
     if (statusFilter && statusFilter !== 'all') {
       results = results.filter(purchaseorder => purchaseorder.status === statusFilter);
     }
     
     return results;
-  }, [data.results, searchValue, statusFilter]);
+  }, [searchHits, data.results, searchValue, statusFilter]);
   
   // Client-side pagination
   const paginatedData = useMemo(() => {

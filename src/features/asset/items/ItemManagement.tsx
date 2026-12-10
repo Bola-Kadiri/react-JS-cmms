@@ -14,6 +14,7 @@ import { useItemsQuery, useDeleteItem } from '@/hooks/item/useItemQueries';
 import { Item } from '@/types/item';
 import { ItemQueryParams } from '@/services/itemsApi';
 import { useTypedTranslation } from '@/hooks/useTypedTranslation';
+import { useServerSearch } from '@/hooks/crud/useServerSearch';
 
 const ItemManagement = () => {
   const { t } = useTypedTranslation('assets');
@@ -40,19 +41,16 @@ const ItemManagement = () => {
   const deleteItemMutation = useDeleteItem();
 
   // Client-side filtering logic
+  // While searching: matches across ALL records (not just the first page), from the server.
+  const searchHits = useServerSearch<any>('asset_inventory/api/items/', searchValue);
   const filteredData = useMemo(() => {
-    let results = [...(data.results || [])];
+    let results = [...((searchHits ?? data.results) || [])];
     
     // Search filter
-    if (searchValue) {
-      const searchLower = searchValue.toLowerCase();
-      results = results.filter(item => 
-        item.name.toLowerCase().includes(searchLower)
-      );
-    }
-    
+    // Search: done by the server across all records (searchHits).
+        
     return results;
-  }, [data.results, searchValue]);
+  }, [searchHits, data.results, searchValue]);
   
   // Client-side pagination
   const paginatedData = useMemo(() => {

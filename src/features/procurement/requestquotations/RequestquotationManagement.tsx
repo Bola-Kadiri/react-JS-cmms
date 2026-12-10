@@ -15,6 +15,7 @@ import { Requestquotation } from '@/types/requestquotation';
 import { RequestquotationQueryParams } from '@/services/requestquotationsApi';
 import { format } from 'date-fns';
 import { useTypedTranslation } from '@/hooks/useTypedTranslation';
+import { useServerSearch } from '@/hooks/crud/useServerSearch';
 
 const RequestquotationManagement = () => {
   const { t } = useTypedTranslation('procurement');
@@ -40,24 +41,16 @@ const RequestquotationManagement = () => {
   const deleteRequestquotationMutation = useDeleteRequestquotation();
 
   // Client-side filtering logic
+  // While searching: matches across ALL records (not just the first page), from the server.
+  const searchHits = useServerSearch<any>('procurement/api/request-quotation/', searchValue);
   const filteredData = useMemo(() => {
-    let results = [...(data.results || [])];
+    let results = [...((searchHits ?? data.results) || [])];
     
     // Search filter - search by type, title, facility, and requester
-    if (searchValue) {
-      const searchLower = searchValue.toLowerCase();
-      results = results.filter(requestquotation => 
-        requestquotation.type?.toLowerCase().includes(searchLower) ||
-        requestquotation.title?.toLowerCase().includes(searchLower) ||
-        requestquotation.title_en?.toLowerCase().includes(searchLower) ||
-        requestquotation.facility_detail?.name?.toLowerCase().includes(searchLower) ||
-        requestquotation.requester_detail?.first_name?.toLowerCase().includes(searchLower) ||
-        requestquotation.requester_detail?.last_name?.toLowerCase().includes(searchLower)
-      );
-    }
-    
+    // Search: done by the server across all records (searchHits).
+        
     return results;
-  }, [data.results, searchValue]);
+  }, [searchHits, data.results, searchValue]);
   
   // Client-side pagination
   const paginatedData = useMemo(() => {

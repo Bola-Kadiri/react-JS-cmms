@@ -44,12 +44,14 @@ const WorkrequestManagement = () => {
   const urlApprovalStatusPo = searchParams.get('approval_status_po');
 
   // Filter and pagination state
+  // searchValue is the applied search (set on Enter); searchDraft is what is typed in the box.
   const [searchValue, setSearchValue] = useState('');
+  const [searchDraft, setSearchDraft] = useState('');
   const [typeFilter, setTypeFilter] = useState('all');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
 
-  const debouncedSearch = useDebounce(searchValue, 400);
+  const debouncedSearch = searchValue; // already applied on Enter, so no extra wait
 
   // Fetch workrequests — only fire the query relevant to the current user's role
   const {
@@ -166,27 +168,23 @@ const WorkrequestManagement = () => {
       const searchLower = searchValue.toLowerCase();
       results = results.filter(workrequest => {
         // For procurement users, search in different fields
+        // (Their list is loaded in full, so it is searched here.) Every value is turned into text first:
+        // `requester` is a number, and calling toLowerCase() on it used to break the search.
         if (isProcurementUser) {
-          const procurementData = workrequest as any;
-          return (
-            procurementData.work_request_number?.toLowerCase().includes(searchLower) ||
-            procurementData.title?.toLowerCase().includes(searchLower) ||
-            procurementData.description?.toLowerCase().includes(searchLower) ||
-            procurementData.requester?.toLowerCase().includes(searchLower) ||
-            procurementData.approval_status?.toLowerCase().includes(searchLower)
-          );
+          const wr = workrequest as any;
+          const text = (value: unknown) => (value == null ? '' : String(value)).toLowerCase();
+          const requester = wr.requester_detail || {};
+          return [
+            wr.work_request_number, wr.type, wr.description, wr.approval_status,
+            wr.facility_detail?.name, wr.category_detail?.name, wr.category_detail?.title,
+            wr.asset_detail?.asset_name, wr.department_detail?.name,
+            requester.name, requester.first_name, requester.last_name, requester.email,
+          ].some((value) => text(value).includes(searchLower));
         }
 
-        // For regular users, use the existing search logic
-        return (
-          workrequest.work_request_number?.toLowerCase().includes(searchLower) ||
-          workrequest.type?.toLowerCase().includes(searchLower) ||
-          workrequest.category_detail?.title?.toLowerCase().includes(searchLower) ||
-          workrequest.facility_detail?.name?.toLowerCase().includes(searchLower) ||
-          workrequest.asset_detail?.asset_name?.toLowerCase().includes(searchLower) ||
-          workrequest.department_detail?.name?.toLowerCase().includes(searchLower) ||
-          workrequest.description?.toLowerCase().includes(searchLower)
-        );
+        // Everyone else: the server already searched all work requests (number, type, description,
+        // PO, invoice, facility, category, asset, department, requester), so keep its results.
+        return true;
       });
     }
 
@@ -341,13 +339,20 @@ const WorkrequestManagement = () => {
                   ? t('workRequest.procurementSearchPlaceholder')
                   : t('workRequest.searchPlaceholder')
                 }
-                value={searchValue}
-                onChange={(e) => handleSearch(e.target.value)}
-                className="pl-11 pr-10 h-11 rounded-xl border-gray-200 bg-white shadow-sm focus:border-green-500 focus:ring-2 focus:ring-green-100 transition-all duration-200 placeholder:text-gray-400"
+                value={searchDraft}
+                onChange={(e) => setSearchDraft(e.target.value)}
+                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleSearch(searchDraft.trim()); } }}
+                title="Press Enter to search"
+                enterKeyHint="search"
+                className="pl-11 pr-36 h-11 rounded-xl border-gray-200 bg-white shadow-sm focus:border-green-500 focus:ring-2 focus:ring-green-100 transition-all duration-200 placeholder:text-gray-400"
               />
-              {searchValue && (
+              <span className="absolute inset-y-0 right-9 hidden sm:flex items-center text-xs text-gray-400 pointer-events-none">
+                Press Enter to search
+              </span>
+              {searchDraft && (
                 <button
-                  onClick={() => handleSearch('')}
+                  onClick={() => { setSearchDraft(''); handleSearch(''); }}
+                  aria-label="Clear search"
                   className="absolute inset-y-0 right-3 flex items-center text-gray-400 hover:text-gray-600 transition-colors"
                   type="button"
                 >
@@ -387,6 +392,7 @@ const WorkrequestManagement = () => {
               size="sm"
               onClick={() => {
                 setSearchValue('');
+                setSearchDraft('');
                 if (!isProcurementUser) {
                   setTypeFilter('all');
                 }

@@ -22,6 +22,7 @@ import { useInventoryQuery, useCreateInventory, useUpdateInventory } from '@/hoo
 import { AssetSubcategory } from '@/types/assetsubcategory';
 import { Model } from '@/types/model';
 import { useTypedTranslation } from '@/hooks/useTypedTranslation';
+import SearchableSelect from '@/components/SearchableSelect';
 
 const InventoryForm = () => {
   const { t } = useTypedTranslation('assets');
@@ -463,20 +464,16 @@ const InventoryForm = () => {
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel className="text-sm font-medium text-gray-700">{t('inventoryForm.fields.vendor')}</FormLabel>
-                      <Select onValueChange={(value) => field.onChange(Number(value))} value={String(field.value)}>
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder={t('inventoryForm.placeholders.selectVendor')} />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          {vendors.map(vendor => (
-                            <SelectItem key={vendor.id} value={String(vendor.id)}>
-                              {vendor.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                      <FormControl>
+                        <SearchableSelect
+                          value={String(field.value)}
+                          onChange={(value) => field.onChange(Number(value))}
+                          placeholder={t('inventoryForm.placeholders.selectVendor')}
+                          searchPlaceholder="Type a vendor name…"
+                          emptyText="No vendor found"
+                          options={vendors.map((vendor: any) => ({ value: String(vendor.id), label: vendor.name }))}
+                        />
+                      </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}

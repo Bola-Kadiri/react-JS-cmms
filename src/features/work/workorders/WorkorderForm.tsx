@@ -28,6 +28,7 @@ import { useDepartmentsQuery } from '@/hooks/department/useDepartmentQueries';
 import { useVendorsQuery } from '@/hooks/vendor/useVendorQueries';
 import { toast } from '@/components/ui/use-toast';
 import { useTypedTranslation } from '@/hooks/useTypedTranslation';
+import SearchableSelect from '@/components/SearchableSelect';
 
 const WorkorderForm = () => {
   const { t } = useTypedTranslation('work');
@@ -1272,20 +1273,22 @@ const WorkorderForm = () => {
                     <FormField control={workorderForm.control} name="payee" render={({ field }) => (
                       <FormItem>
                         <FormLabel className="text-sm font-medium text-gray-700">{t('workOrder.form.payee')}<span className="text-red-500 ml-1">*</span></FormLabel>
-                        <Select onValueChange={(v) => field.onChange(Number(v))} value={field.value?.toString()}>
-                          <FormControl><SelectTrigger className="h-10"><SelectValue placeholder={t('workOrder.form.selectPayee')} /></SelectTrigger></FormControl>
-                          <SelectContent>
-                            {(vendorsData?.results || []).length > 0 ? (
-                              (vendorsData.results as any[]).map((v: any) => (
-                                <SelectItem key={v.id} value={String(v.id)}>
-                                  {v.name}{v.bank ? ` — ${v.bank}` : ''}{v.account_number ? ` (${v.account_number})` : ''}
-                                </SelectItem>
-                              ))
-                            ) : (
-                              <SelectItem value="no-vendors" disabled>{t('workOrder.form.noVendors')}</SelectItem>
-                            )}
-                          </SelectContent>
-                        </Select>
+                        {/* Searchable: type part of the payee's name, bank or account number. */}
+                        <FormControl>
+                          <SearchableSelect
+                            className="h-10"
+                            value={field.value?.toString()}
+                            onChange={(v) => field.onChange(Number(v))}
+                            placeholder={t('workOrder.form.selectPayee')}
+                            searchPlaceholder="Type a payee name, bank or account number…"
+                            emptyText={t('workOrder.form.noVendors')}
+                            options={((vendorsData?.results || []) as any[]).map((v: any) => ({
+                              value: String(v.id),
+                              label: v.name,
+                              hint: `${v.bank ? ` — ${v.bank}` : ''}${v.account_number ? ` (${v.account_number})` : ''}`,
+                            }))}
+                          />
+                        </FormControl>
                         <FormMessage />
                       </FormItem>
                     )} />

@@ -14,6 +14,7 @@ import { useItemRequestsQuery, useDeleteItemRequest } from '@/hooks/itemrequest/
 import { useStoresQuery } from '@/hooks/store/useStoreQueries';
 import { useFormatters } from '@/utils/formatters';
 import { useTypedTranslation } from '@/hooks/useTypedTranslation';
+import { useServerSearch } from '@/hooks/crud/useServerSearch';
 
 type SortField = 'name' | 'type' | 'request_from_detail' | 'requested_by_detail' | 'required_date';
 type SortDirection = 'asc' | 'desc';
@@ -51,22 +52,14 @@ const ItemRequestManagement = () => {
   const deleteItemRequestMutation = useDeleteItemRequest();
 
   // Client-side filtering and sorting logic
+  // While searching: matches across ALL records (not just the first page), from the server.
+  const searchHits = useServerSearch<any>('asset_inventory/api/item-request/', searchValue);
   const filteredAndSortedData = useMemo(() => {
-    let results = [...(data.results || [])];
+    let results = [...((searchHits ?? data.results) || [])];
     
     // Search filter
-    if (searchValue) {
-      const searchLower = searchValue.toLowerCase();
-      results = results.filter(itemRequest => 
-        itemRequest.name.toLowerCase().includes(searchLower) ||
-        itemRequest.description.toLowerCase().includes(searchLower) ||
-        (itemRequest.request_from_detail?.name || '').toLowerCase().includes(searchLower) ||
-        (itemRequest.requested_by_detail?.first_name || '').toLowerCase().includes(searchLower) ||
-        (itemRequest.requested_by_detail?.last_name || '').toLowerCase().includes(searchLower) ||
-        (itemRequest.requested_by_detail?.email || '').toLowerCase().includes(searchLower)
-      );
-    }
-    
+    // Search: done by the server across all records (searchHits).
+        
     // Type filter
     if (typeFilter !== 'all') {
       results = results.filter(itemRequest => itemRequest.type === typeFilter);
@@ -123,7 +116,7 @@ const ItemRequestManagement = () => {
     });
     
     return results;
-  }, [data.results, searchValue, typeFilter, storeFilter, sortField, sortDirection]);
+  }, [searchHits, data.results, searchValue, typeFilter, storeFilter, sortField, sortDirection]);
   
   // Client-side pagination
   const paginatedData = useMemo(() => {

@@ -19,6 +19,7 @@ import { Inventory } from '@/types/inventory';
 import { useFeatureAccess } from '@/hooks/useFeatureAccess';
 import { PermissionGuard } from '@/components/PermissionGuard';
 import { useTypedTranslation } from '@/hooks/useTypedTranslation';
+import { useServerSearch } from '@/hooks/crud/useServerSearch';
 
 const InventoryManagement = () => {
   const { t } = useTypedTranslation('assets');
@@ -82,23 +83,14 @@ const InventoryManagement = () => {
   };
 
   // Client-side filtering logic
+  // While searching: matches across ALL records (not just the first page), from the server.
+  const searchHits = useServerSearch<any>('asset_inventory/api/inventory/', searchValue);
   const filteredData = useMemo(() => {
-    let results = [...(data.results || [])];
+    let results = [...((searchHits ?? data.results) || [])];
     
     // Search filter
-    if (searchValue) {
-      const searchLower = searchValue.toLowerCase();
-      results = results.filter(inventory => 
-        inventory.serial_number.toLowerCase().includes(searchLower) ||
-        getModelName(inventory.model).toLowerCase().includes(searchLower) ||
-        inventory.part_no.toLowerCase().includes(searchLower) ||
-        inventory.tag.toLowerCase().includes(searchLower) ||
-        getTypeName(inventory.type).toLowerCase().includes(searchLower) ||
-        getCategoryName(inventory.category).toLowerCase().includes(searchLower) ||
-        getVendorName(inventory.vendor).toLowerCase().includes(searchLower)
-      );
-    }
-    
+    // Search: done by the server across all records (searchHits).
+        
     // Status filter
     if (statusFilter) {
       results = results.filter(inventory => inventory.status === statusFilter);
@@ -115,7 +107,7 @@ const InventoryManagement = () => {
     }
     
     return results;
-  }, [data.results, searchValue, statusFilter, categoryFilter, vendorFilter, inventoryTypes, models, assetCategories, vendors]);
+  }, [searchHits, data.results, searchValue, statusFilter, categoryFilter, vendorFilter, inventoryTypes, models, assetCategories, vendors]);
   
   // Client-side pagination
   const paginatedData = useMemo(() => {

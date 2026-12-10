@@ -49,6 +49,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { useTypedTranslation } from '@/hooks/useTypedTranslation';
 import { useAuth } from '@/contexts/AuthContext';
+import { useServerSearch } from '@/hooks/crud/useServerSearch';
 
 const WorkordercompletionManagement = () => {
   const { t } = useTypedTranslation('work');
@@ -64,7 +65,9 @@ const WorkordercompletionManagement = () => {
   const [approvalStatusFilter, setApprovalStatusFilter] = useState<string>('all');
   const [deleteItem, setDeleteItem] = useState<WorkOrderCompletion | null>(null);
 
-  const debouncedSearchQuery = useDebounce(searchQuery, 400);
+  // searchQuery is what is typed; the search is applied when the user presses Enter.
+  const [appliedSearch, setAppliedSearch] = useState('');
+  const debouncedSearchQuery = appliedSearch;
 
   // Reset to first page when search changes
   useEffect(() => {
@@ -77,6 +80,9 @@ const WorkordercompletionManagement = () => {
   const { data: rawData, isLoading, error } = useWorkOrderCompletionsQuery(
     { search: debouncedSearchQuery || undefined }
   );
+  // While searching: matches across ALL certificates (not just the first page), from the server.
+  const searchHits = useServerSearch<WorkOrderCompletion>('work/api/work-order-completions/', appliedSearch);
+  const sourceResults = searchHits ?? rawData?.results;
   const deleteMutation = useDeleteWorkOrderCompletionMutation();
 
   const isFinanceUser = hasRole(VIEW_ONLY_STAFF_ROLES, user?.role);
@@ -85,12 +91,12 @@ const WorkordercompletionManagement = () => {
 
   // Isolate records to the current user's assignments
   const userIsolatedResults = useMemo(() => {
-    if (!rawData?.results) return [];
-    if (!user) return rawData.results;
+    if (!sourceResults) return [];
+    if (!user) return sourceResults;
     const roleUpper = (user.role || '').toUpperCase();
-    if (hasRole(SEE_ALL_ROLES, roleUpper)) return rawData.results;
+    if (hasRole(SEE_ALL_ROLES, roleUpper)) return sourceResults;
     const userId = Number(user.id);
-    return rawData.results.filter(wcc => {
+    return sourceResults.filter(wcc => {
       // Five-stage certificates are already scoped by the server (facility team, named signer, contractor).
       if ((wcc as any).flow === 'five_stage') return true;
       switch (roleUpper) {
@@ -100,7 +106,7 @@ const WorkordercompletionManagement = () => {
         default:          return true;
       }
     });
-  }, [rawData?.results, user]);
+  }, [sourceResults, user]);
 
   // Client-side filtering and pagination
   const filteredAndPaginatedData = useMemo(() => {
@@ -128,23 +134,7 @@ const WorkordercompletionManagement = () => {
       });
     }
 
-    // Apply search filter
-    if (debouncedSearchQuery.trim()) {
-      const query = debouncedSearchQuery.toLowerCase().trim();
-      filteredResults = filteredResults.filter((completion) => {
-        const searchableFields = [
-          completion.work_order_detail?.work_order_number || '',
-          completion.approval_status,
-          completion.due_status || '',
-          formatDate(completion.start_date),
-          formatDate(completion.due_date)
-        ];
-        
-        return searchableFields.some(field => 
-          field.toLowerCase().includes(query)
-        );
-      });
-    }
+    // Search: done by the server across all certificates (see searchHits above).
 
     // Apply approval status filter
     if (approvalStatusFilter !== 'all') {
@@ -288,15 +278,17 @@ const WorkordercompletionManagement = () => {
                 placeholder={t('wcc.searchPlaceholder')}
                 value={searchQuery}
                 onChange={(e) => handleSearch(e.target.value)}
-                className="pl-11 pr-10 h-11 rounded-xl border-gray-200 bg-white shadow-sm focus:border-green-500 focus:ring-2 focus:ring-green-100 transition-all duration-200 placeholder:text-gray-400"
+                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); setAppliedSearch(searchQuery.trim()); } }}
+                title="Press Enter to search"
+                enterKeyHint="search"
+                className="pl-11 pr-36 h-11 rounded-xl border-gray-200 bg-white shadow-sm focus:border-green-500 focus:ring-2 focus:ring-green-100 transition-all duration-200 placeholder:text-gray-400"
               />
               <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1">
-                {searchQuery !== debouncedSearchQuery && (
-                  <div className="animate-spin rounded-full h-4 w-4 border-2 border-green-500 border-t-transparent"></div>
-                )}
-                {searchQuery && searchQuery === debouncedSearchQuery && (
+                <span className="hidden sm:inline text-xs text-gray-400 pointer-events-none">Press Enter to search</span>
+                {searchQuery && (
                   <button
-                    onClick={() => setSearchQuery('')}
+                    onClick={() => { setSearchQuery(''); setAppliedSearch(''); }}
+                    aria-label="Clear search"
                     className="text-gray-400 hover:text-gray-600 transition-colors"
                     type="button"
                   >

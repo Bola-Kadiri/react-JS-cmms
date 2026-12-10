@@ -16,6 +16,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { format } from 'date-fns';
 import { PermissionGuard } from '@/components/PermissionGuard';
 import { useTypedTranslation } from '@/hooks/useTypedTranslation';
+import { useServerSearch } from '@/hooks/crud/useServerSearch';
 
 const VendorcontractManagement = () => {
   const { t } = useTypedTranslation('procurement');
@@ -42,26 +43,21 @@ const VendorcontractManagement = () => {
   const deleteVendorContractMutation = useDeleteVendorContract();
 
   // Client-side filtering logic
+  // While searching: matches across ALL records (not just the first page), from the server.
+  const searchHits = useServerSearch<any>('procurement/api/vendor-contracts/', searchValue);
   const filteredData = useMemo(() => {
-    let results = [...(data.results || [])];
+    let results = [...((searchHits ?? data.results) || [])];
     
     // Search filter - search by contract_title and vendor name
-    if (searchValue) {
-      const searchLower = searchValue.toLowerCase();
-      results = results.filter(vendorcontract => 
-        vendorcontract.contract_title.toLowerCase().includes(searchLower) ||
-        (vendorcontract.vendor_detail?.name && vendorcontract.vendor_detail.name.toLowerCase().includes(searchLower)) ||
-        (vendorcontract.reviewer_detail?.email && vendorcontract.reviewer_detail.email.toLowerCase().includes(searchLower))
-      );
-    }
-    
+    // Search: done by the server across all records (searchHits).
+        
     // Contract type filter
     if (contractTypeFilter && contractTypeFilter !== 'all') {
       results = results.filter(vendorcontract => vendorcontract.contract_type === contractTypeFilter);
     }
     
     return results;
-  }, [data.results, searchValue, contractTypeFilter]);
+  }, [searchHits, data.results, searchValue, contractTypeFilter]);
   
   // Client-side pagination
   const paginatedData = useMemo(() => {

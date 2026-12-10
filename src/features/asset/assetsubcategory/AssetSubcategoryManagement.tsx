@@ -37,7 +37,9 @@ const AssetSubcategoryManagement: React.FC<AssetSubcategoryManagementProps> = ({
   const [pageSize] = useState(10);
   const [deleteId, setDeleteId] = useState<string | null>(null);
 
-  const debouncedSearchTerm = useDebounce(searchTerm, 300);
+  // The search is applied when the user presses Enter.
+  const [appliedSearch, setAppliedSearch] = useState('');
+  const debouncedSearchTerm = appliedSearch;
   const { data, isLoading, error } = useAssetSubcategoriesQuery();
   const deleteMutation = useDeleteAssetSubcategory();
 
@@ -212,6 +214,8 @@ const AssetSubcategoryManagement: React.FC<AssetSubcategoryManagementProps> = ({
               <Input
                 placeholder={t('assetSubcategory.searchPlaceholder')}
                 value={searchTerm}
+                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); setAppliedSearch(searchTerm.trim()); } }}
+                title="Press Enter to search"
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="pl-10"
               />

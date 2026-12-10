@@ -13,6 +13,7 @@ import { useFeatureAccess } from '@/hooks/useFeatureAccess';
 import { PermissionGuard } from '@/components/PermissionGuard';
 import { format, parseISO } from 'date-fns';
 import { useTypedTranslation } from '@/hooks/useTypedTranslation';
+import { useServerSearch } from '@/hooks/crud/useServerSearch';
 
 const TransferManagement = () => {
   const { t } = useTypedTranslation('assets');
@@ -37,24 +38,19 @@ const TransferManagement = () => {
 
   const deleteTransferMutation = useDeleteTransfer();
 
+  // While searching: matches across ALL records (not just the first page), from the server.
+  const searchHits = useServerSearch<any>('asset_inventory/api/transfers/', searchValue);
   const filteredData = useMemo(() => {
-    let results = [...(data.results || [])];
+    let results = [...((searchHits ?? data.results) || [])];
 
-    if (searchValue) {
-      const searchLower = searchValue.toLowerCase();
-      results = results.filter(transfer =>
-        transfer.request_from_detail?.name.toLowerCase().includes(searchLower) ||
-        transfer.transfer_to_detail?.name.toLowerCase().includes(searchLower) ||
-        `${transfer.requested_by_detail?.first_name} ${transfer.requested_by_detail?.last_name}`.toLowerCase().includes(searchLower)
-      );
-    }
-
+    // Search: done by the server across all records (searchHits).
+    
     if (typeFilter) {
       results = results.filter(transfer => transfer.type === typeFilter);
     }
 
     return results;
-  }, [data.results, searchValue, typeFilter]);
+  }, [searchHits, data.results, searchValue, typeFilter]);
 
   const paginatedData = useMemo(() => {
     const startIndex = (page - 1) * pageSize;

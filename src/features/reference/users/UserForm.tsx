@@ -27,6 +27,7 @@ import { useAllRecords } from '@/hooks/crud/useAllRecords';
 import { toast } from '@/components/ui/use-toast';
 import { useFeatureAccess } from '@/hooks/useFeatureAccess';
 import { useTypedTranslation } from '@/hooks/useTypedTranslation';
+import SearchableSelect from '@/components/SearchableSelect';
 
 const ownerEndpoint = 'accounts/api/users/';
 const catEndpoint = 'accounts/api/categories/';
@@ -620,21 +621,16 @@ const UserForm = () => {
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel>Vendor<span className="text-red-500 ml-1">*</span></FormLabel>
-                          <Select
-                            onValueChange={(value) => field.onChange(Number(value))}
-                            value={field.value ? String(field.value) : undefined}
-                          >
-                            <FormControl>
-                              <SelectTrigger>
-                                <SelectValue placeholder="Select the vendor this login belongs to" />
-                              </SelectTrigger>
-                            </FormControl>
-                            <SelectContent>
-                              {vendors.map((vendor) => (
-                                <SelectItem key={vendor.id} value={String(vendor.id)}>{vendor.name}</SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
+                          <FormControl>
+                            <SearchableSelect
+                              value={field.value ? String(field.value) : undefined}
+                              onChange={(value) => field.onChange(Number(value))}
+                              placeholder="Select the vendor this login belongs to"
+                              searchPlaceholder="Type a vendor name…"
+                              emptyText="No vendor found"
+                              options={vendors.map((vendor: any) => ({ value: String(vendor.id), label: vendor.name }))}
+                            />
+                          </FormControl>
                           <FormMessage />
                         </FormItem>
                       )}

@@ -42,7 +42,9 @@ export const ManufacturerManagement: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [manufacturerToDelete, setManufacturerToDelete] = useState<Manufacturer | null>(null);
   
-  const debouncedSearchTerm = useDebounce(searchTerm, 300);
+  // The search is applied when the user presses Enter.
+  const [appliedSearch, setAppliedSearch] = useState('');
+  const debouncedSearchTerm = appliedSearch;
   const deleteManufacturer = useDeleteManufacturer();
 
   const { data: response, isLoading, error } = useManufacturers();
@@ -104,6 +106,8 @@ export const ManufacturerManagement: React.FC = () => {
               <Input
                 placeholder={t('manufacturer.searchPlaceholder')}
                 value={searchTerm}
+                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); setAppliedSearch(searchTerm.trim()); } }}
+                title="Press Enter to search"
                 onChange={handleSearchChange}
                 className="pl-10"
               />

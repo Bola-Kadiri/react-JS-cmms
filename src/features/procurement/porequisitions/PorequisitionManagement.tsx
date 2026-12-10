@@ -17,6 +17,7 @@ import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { format } from 'date-fns';
 import { useTypedTranslation } from '@/hooks/useTypedTranslation';
+import { useServerSearch } from '@/hooks/crud/useServerSearch';
 
 const PorequisitionManagement = () => {
   const { t } = useTypedTranslation('procurement');
@@ -45,21 +46,16 @@ const PorequisitionManagement = () => {
   const deletePorequisitionMutation = useDeletePorequisition();
 
   // Client-side filtering logic
+  // While searching: matches across ALL records (not just the first page), from the server.
+  const searchHits = useServerSearch<any>('procurement/api/po-requisitions/', searchValue);
   const filteredData = useMemo(() => {
-    let results = [...(data.results || [])];
+    let results = [...((searchHits ?? data.results) || [])];
     
     // Search filter - search by invoice_number, title, and vendor name
-    if (searchValue) {
-      const searchLower = searchValue.toLowerCase();
-      results = results.filter(porequisition => 
-        porequisition.invoice_number.toLowerCase().includes(searchLower) ||
-        porequisition.title.toLowerCase().includes(searchLower) ||
-        (porequisition.vendor_detail?.name && porequisition.vendor_detail.name.toLowerCase().includes(searchLower))
-      );
-    }
-    
+    // Search: done by the server across all records (searchHits).
+        
     return results;
-  }, [data.results, searchValue]);
+  }, [searchHits, data.results, searchValue]);
   
   // Client-side pagination
   const paginatedData = useMemo(() => {

@@ -14,6 +14,7 @@ import { usePurchaseordersQuery } from '@/hooks/purchaseorder/usePurchaseorderQu
 import { useVendorsQuery } from '@/hooks/vendor/useVendorQueries';
 import { useFacilitiesQuery } from '@/hooks/facility/useFacilityQueries';
 import { useUsersQuery } from '@/hooks/user/useUserQueries';
+import SearchableSelect from '@/components/SearchableSelect';
 
 // Form schema definition
 const goodsreceivednoteSchema = z.object({
@@ -209,23 +210,16 @@ const GoodsreceivednoteForm = () => {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel className="text-gray-700">Vendor *</FormLabel>
-                    <Select
-                      onValueChange={(value) => field.onChange(Number(value))}
-                      value={field.value?.toString()}
-                    >
-                      <FormControl>
-                        <SelectTrigger className="border-gray-300">
-                          <SelectValue placeholder="Select vendor" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {vendors.map((vendor) => (
-                          <SelectItem key={vendor.id} value={vendor.id.toString()}>
-                            {vendor.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <FormControl>
+                      <SearchableSelect className="border-gray-300"
+                        value={field.value?.toString()}
+                        onChange={(value) => field.onChange(Number(value))}
+                        placeholder="Select vendor"
+                        searchPlaceholder="Type a vendor name…"
+                        emptyText="No vendor found"
+                        options={vendors.map((vendor: any) => ({ value: String(vendor.id), label: vendor.name }))}
+                      />
+                    </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}

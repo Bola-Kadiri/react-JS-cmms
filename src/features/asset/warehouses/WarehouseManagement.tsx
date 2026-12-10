@@ -16,6 +16,7 @@ import { Warehouse } from '@/types/warehouse';
 import { useFeatureAccess } from '@/hooks/useFeatureAccess';
 import { PermissionGuard } from '@/components/PermissionGuard';
 import { useTypedTranslation } from '@/hooks/useTypedTranslation';
+import { useServerSearch } from '@/hooks/crud/useServerSearch';
 
 const WarehouseManagement = () => {
   const { t } = useTypedTranslation('assets');
@@ -55,18 +56,14 @@ const WarehouseManagement = () => {
   };
 
   // Client-side filtering logic
+  // While searching: matches across ALL records (not just the first page), from the server.
+  const searchHits = useServerSearch<any>('asset_inventory/api/warehouses/', searchValue);
   const filteredData = useMemo(() => {
-    let results = [...(data.results || [])];
+    let results = [...((searchHits ?? data.results) || [])];
     
     // Search filter
-    if (searchValue) {
-      const searchLower = searchValue.toLowerCase();
-      results = results.filter(warehouse => 
-        warehouse.code.toLowerCase().includes(searchLower) ||
-        warehouse.name.toLowerCase().includes(searchLower)
-      );
-    }
-    
+    // Search: done by the server across all records (searchHits).
+        
     // Facility filter
     if (facilityFilter) {
       results = results.filter(warehouse => warehouse.facility.toString() === facilityFilter);
@@ -79,7 +76,7 @@ const WarehouseManagement = () => {
     }
     
     return results;
-  }, [data.results, searchValue, facilityFilter, isActiveFilter]);
+  }, [searchHits, data.results, searchValue, facilityFilter, isActiveFilter]);
   
   // Client-side pagination
   const paginatedData = useMemo(() => {

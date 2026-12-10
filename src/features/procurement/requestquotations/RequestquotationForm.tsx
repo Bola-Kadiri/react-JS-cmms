@@ -54,6 +54,8 @@ const RequestquotationForm = () => {
   
   // File preview state
   const [filePreview, setFilePreview] = useState<{name: string, url: string}[]>([]);
+  // Narrows the vendor checkbox list as the user types (ticked vendors always stay visible).
+  const [vendorFilter, setVendorFilter] = useState('');
   
   // Requestquotation form setup
   const requestquotationForm = useForm<RequestquotationFormValues>({
@@ -466,9 +468,19 @@ const RequestquotationForm = () => {
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Vendors<span className="text-red-500 ml-1">*</span></FormLabel>
+                      <Input
+                        value={vendorFilter}
+                        onChange={(e) => setVendorFilter(e.target.value)}
+                        onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault(); }}
+                        placeholder={`Type a vendor name to narrow the list (${field.value.length} selected)`}
+                        className="mb-2"
+                      />
                       <div className="border rounded-md p-4 max-h-96 overflow-y-auto">
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                          {vendors.map(vendor => (
+                          {vendors
+                            .filter(vendor => !vendorFilter.trim() || field.value.includes(vendor.id)
+                              || vendor.name.toLowerCase().includes(vendorFilter.trim().toLowerCase()))
+                            .map(vendor => (
                             <div key={vendor.id} className="flex items-start space-x-2">
                               <Checkbox 
                                 id={`vendor-${vendor.id}`}

@@ -15,6 +15,7 @@ import { Goodsreceivednote } from '@/types/goodsreceivednote';
 import { Badge } from '@/components/ui/badge';
 import { format } from 'date-fns';
 import { useTypedTranslation } from '@/hooks/useTypedTranslation';
+import { useServerSearch } from '@/hooks/crud/useServerSearch';
 
 const GoodsreceivednoteManagement = () => {
   const { t } = useTypedTranslation('procurement');
@@ -40,24 +41,16 @@ const GoodsreceivednoteManagement = () => {
   const deleteGoodsreceivednote = useDeleteGoodsreceivednote();
 
   // Client-side filtering logic
+  // While searching: matches across ALL records (not just the first page), from the server.
+  const searchHits = useServerSearch<any>('procurement/api/goods-received-note/', searchValue);
   const filteredData = useMemo(() => {
-    let results = [...(data.results || [])];
+    let results = [...((searchHits ?? data.results) || [])];
     
     // Search filter - search by GRN number, delivery note, invoice, vendor, facility, or receiver
-    if (searchValue) {
-      const searchLower = searchValue.toLowerCase();
-      results = results.filter(goodsreceivednote => 
-        goodsreceivednote.grn_number?.toLowerCase().includes(searchLower) ||
-        goodsreceivednote.delivery_note_number?.toLowerCase().includes(searchLower) ||
-        goodsreceivednote.invoice_number?.toLowerCase().includes(searchLower) ||
-        (goodsreceivednote.vendor_detail?.name && goodsreceivednote.vendor_detail.name.toLowerCase().includes(searchLower)) ||
-        (goodsreceivednote.facility_detail?.name && goodsreceivednote.facility_detail.name.toLowerCase().includes(searchLower)) ||
-        (goodsreceivednote.received_by_detail?.email && goodsreceivednote.received_by_detail.email.toLowerCase().includes(searchLower))
-      );
-    }
-    
+    // Search: done by the server across all records (searchHits).
+        
     return results;
-  }, [data.results, searchValue]);
+  }, [searchHits, data.results, searchValue]);
   
   // Client-side pagination
   const paginatedData = useMemo(() => {

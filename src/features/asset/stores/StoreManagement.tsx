@@ -14,6 +14,7 @@ import { useWarehousesQuery } from '@/hooks/warehouse/useWarehouseQueries';
 import { Badge } from '@/components/ui/badge';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { useTypedTranslation } from '@/hooks/useTypedTranslation';
+import { useServerSearch } from '@/hooks/crud/useServerSearch';
 
 const StoreManagement = () => {
   const { t } = useTypedTranslation('assets');
@@ -51,17 +52,13 @@ const StoreManagement = () => {
     return warehouse ? warehouse.name : `Warehouse ${warehouseId}`;
   };
 
+  // While searching: matches across ALL records (not just the first page), from the server.
+  const searchHits = useServerSearch<any>('asset_inventory/api/stores/', searchValue);
   const filteredData = useMemo(() => {
-    let results = [...(data.results || [])];
+    let results = [...((searchHits ?? data.results) || [])];
 
-    if (searchValue) {
-      const searchLower = searchValue.toLowerCase();
-      results = results.filter(store =>
-        store.name.toLowerCase().includes(searchLower) ||
-        store.code.toLowerCase().includes(searchLower)
-      );
-    }
-
+    // Search: done by the server across all records (searchHits).
+    
     if (statusFilter !== 'All') {
       results = results.filter(store => store.status === statusFilter);
     }
@@ -75,7 +72,7 @@ const StoreManagement = () => {
     }
 
     return results;
-  }, [data.results, searchValue, statusFilter, facilityFilter, warehouseFilter]);
+  }, [searchHits, data.results, searchValue, statusFilter, facilityFilter, warehouseFilter]);
 
   const paginatedData = useMemo(() => {
     const startIndex = (page - 1) * pageSize;

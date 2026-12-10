@@ -14,6 +14,7 @@ import { useClustersQuery, useDeleteCluster } from '@/hooks/cluster/useClusterQu
 import { useList } from '@/hooks/crud/useCrudOperations';
 import { User } from '@/types/user';
 import { useTypedTranslation } from '@/hooks/useTypedTranslation';
+import { useServerSearch } from '@/hooks/crud/useServerSearch';
 
 type SortField = 'name' | 'region' | 'manager';
 type SortDirection = 'asc' | 'desc';
@@ -73,24 +74,14 @@ const ClusterManagement = () => {
   };
 
   // Client-side filtering and sorting logic
+  // While searching: matches across ALL records (not just the first page), from the server.
+  const searchHits = useServerSearch<any>('facility/api/api/clusters/', searchValue);
   const filteredAndSortedData = useMemo(() => {
-    let results = [...(data.results || [])];
+    let results = [...((searchHits ?? data.results) || [])];
 
     // Search filter
-    if (searchValue) {
-      const searchLower = searchValue.toLowerCase();
-      results = results.filter(cluster => {
-        const managerName = getManagerName(cluster.select_manager).toLowerCase();
-        const regionName = cluster.region_detail?.name?.toLowerCase() || '';
-
-        return (
-          cluster.name.toLowerCase().includes(searchLower) ||
-          regionName.includes(searchLower) ||
-          managerName.includes(searchLower)
-        );
-      });
-    }
-
+    // Search: done by the server across all records (searchHits).
+    
     // Region filter
     if (regionFilter) {
       results = results.filter(cluster => cluster.region_detail?.name === regionFilter);
@@ -124,7 +115,7 @@ const ClusterManagement = () => {
     });
 
     return results;
-  }, [data.results, searchValue, regionFilter, sortField, sortDirection, users]);
+  }, [searchHits, data.results, searchValue, regionFilter, sortField, sortDirection, users]);
 
   // Client-side pagination
   const paginatedData = useMemo(() => {

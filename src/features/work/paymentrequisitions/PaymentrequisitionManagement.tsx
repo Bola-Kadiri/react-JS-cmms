@@ -17,6 +17,7 @@ import { useFeatureAccess } from '@/hooks/useFeatureAccess';
 import { PermissionGuard } from '@/components/PermissionGuard';
 import { useTypedTranslation } from '@/hooks/useTypedTranslation';
 import { useAuth } from '@/contexts/AuthContext';
+import { useServerSearch } from '@/hooks/crud/useServerSearch';
 
 const PaymentrequisitionManagement = () => {
   const { t } = useTypedTranslation('work');
@@ -42,14 +43,18 @@ const PaymentrequisitionManagement = () => {
 
   const deletePaymentrequisitionMutation = useDeletePaymentrequisition();
 
+  // While searching: matches across ALL requisitions (not just the first page), from the server.
+  const searchHits = useServerSearch<any>('work/api/payment-requisitions/', searchValue);
+  const sourceResults = searchHits ?? data?.results;
+
   // Role-based user isolation — mirrors WCC pattern
   const userIsolatedResults = useMemo(() => {
-    if (!data?.results) return [];
-    if (!user) return data.results;
+    if (!sourceResults) return [];
+    if (!user) return sourceResults;
     const roleUpper = (user.role || '').toUpperCase();
-    if (hasRole(SEE_ALL_PAYMENT_ROLES, roleUpper)) return data.results;
+    if (hasRole(SEE_ALL_PAYMENT_ROLES, roleUpper)) return sourceResults;
     const userId = Number(user.id);
-    return data.results.filter((pr) => {
+    return sourceResults.filter((pr: any) => {
       switch (roleUpper) {
         case 'REQUESTER':  return pr.owner === userId;
         case 'REVIEWER':   return pr.request_to?.includes(userId);
@@ -57,20 +62,12 @@ const PaymentrequisitionManagement = () => {
         default:           return true;
       }
     });
-  }, [data.results, user]);
+  }, [sourceResults, user]);
 
   const filteredData = useMemo(() => {
     let results = [...userIsolatedResults];
 
-    if (searchValue) {
-      const searchLower = searchValue.toLowerCase();
-      results = results.filter(pr =>
-        (pr.requisition_number && pr.requisition_number.toLowerCase().includes(searchLower)) ||
-        (pr.remark && pr.remark.toLowerCase().includes(searchLower)) ||
-        (pr.comment && pr.comment.toLowerCase().includes(searchLower)) ||
-        pr.expected_payment_amount.toString().includes(searchLower)
-      );
-    }
+    // Search: done by the server across all requisitions (searchHits).
 
     if (statusFilter && statusFilter !== 'all') {
       results = results.filter(pr => pr.status === statusFilter);

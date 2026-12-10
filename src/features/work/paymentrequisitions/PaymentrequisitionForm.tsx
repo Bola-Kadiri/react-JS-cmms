@@ -20,6 +20,7 @@ import { User } from '@/types/user';
 import { Workorder } from '@/types/workorder';
 import { Paymentitem } from '@/types/paymentitem';
 import { useTypedTranslation } from '@/hooks/useTypedTranslation';
+import SearchableSelect from '@/components/SearchableSelect';
 
 const endpoint1 = 'accounts/api/vendors/';
 const endpoint2 = 'accounts/api/users/';
@@ -254,23 +255,16 @@ const PaymentrequisitionForm = () => {
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>{t('paymentRequisition.form.payTo')}</FormLabel>
-                        <Select
-                          onValueChange={(value) => field.onChange(Number(value))}
-                          value={field.value?.toString()}
-                        >
-                          <FormControl>
-                            <SelectTrigger>
-                              <SelectValue placeholder={t('paymentRequisition.form.selectVendor')} />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            {vendors.map((option) => (
-                              <SelectItem key={option.id} value={option.id.toString()}>
-                                {option.name}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
+                        <FormControl>
+                          <SearchableSelect
+                            value={field.value?.toString()}
+                            onChange={(value) => field.onChange(Number(value))}
+                            placeholder={t('paymentRequisition.form.selectVendor')}
+                            searchPlaceholder="Type a vendor name…"
+                            emptyText="No vendor found"
+                            options={vendors.map((option: any) => ({ value: String(option.id), label: option.name }))}
+                          />
+                        </FormControl>
                         <FormMessage />
                       </FormItem>
                     )}

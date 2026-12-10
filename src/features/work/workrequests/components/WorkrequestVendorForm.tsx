@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Loader2, Truck } from 'lucide-react';
 import { useAssignResources } from '@/hooks/workrequest/useWorkrequestQueries';
 import { useVendorsQuery } from '@/hooks/vendor/useVendorQueries';
+import SearchableSelect from '@/components/SearchableSelect';
 
 interface WorkrequestVendorFormProps {
   isOpen: boolean;
@@ -79,18 +80,16 @@ export const WorkrequestVendorForm = ({
             <FormField control={form.control} name="vendor" render={({ field }) => (
               <FormItem>
                 <FormLabel className="text-sm font-medium text-gray-700">Vendor (Resource)</FormLabel>
-                <Select onValueChange={field.onChange} value={field.value}>
-                  <FormControl>
-                    <SelectTrigger className="h-10">
-                      <SelectValue placeholder="Select vendor" />
-                    </SelectTrigger>
-                  </FormControl>
-                  <SelectContent>
-                    {vendors.map((v) => (
-                      <SelectItem key={v.id} value={String(v.id)}>{v.name}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <FormControl>
+                  <SearchableSelect className="h-10"
+                    value={field.value}
+                    onChange={field.onChange}
+                    placeholder="Select vendor"
+                    searchPlaceholder="Type a vendor name…"
+                    emptyText="No vendor found"
+                    options={vendors.map((v: any) => ({ value: String(v.id), label: v.name }))}
+                  />
+                </FormControl>
                 <FormMessage />
               </FormItem>
             )} />

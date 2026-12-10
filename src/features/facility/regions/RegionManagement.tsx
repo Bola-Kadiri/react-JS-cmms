@@ -16,6 +16,7 @@ import { Region } from '@/types/region';
 import { RegionQueryParams } from '@/services/regionsApi';
 import { User } from '@/types/user';
 import { useTypedTranslation } from '@/hooks/useTypedTranslation';
+import { useServerSearch } from '@/hooks/crud/useServerSearch';
 
 type SortField = 'name' | 'country' | 'manager';
 type SortDirection = 'asc' | 'desc';
@@ -75,23 +76,14 @@ const RegionManagement = () => {
   };
 
   // Client-side filtering and sorting logic
+  // While searching: matches across ALL records (not just the first page), from the server.
+  const searchHits = useServerSearch<any>('facility/api/api/regions/', searchValue);
   const filteredAndSortedData = useMemo(() => {
-    let results = [...(data.results || [])];
+    let results = [...((searchHits ?? data.results) || [])];
     
     // Search filter
-    if (searchValue) {
-      const searchLower = searchValue.toLowerCase();
-      results = results.filter(region => {
-        const managerName = getManagerName(region.select_manager).toLowerCase();
+    // Search: done by the server across all records (searchHits).
         
-        return (
-          region.name.toLowerCase().includes(searchLower) ||
-          region.country.toLowerCase().includes(searchLower) ||
-          managerName.includes(searchLower)
-        );
-      });
-    }
-    
     // Country filter
     if (countryFilter) {
       results = results.filter(region => region.country === countryFilter);
@@ -125,7 +117,7 @@ const RegionManagement = () => {
     });
     
     return results;
-  }, [data.results, searchValue, countryFilter, sortField, sortDirection, users]);
+  }, [searchHits, data.results, searchValue, countryFilter, sortField, sortDirection, users]);
   
   // Client-side pagination
   const paginatedData = useMemo(() => {

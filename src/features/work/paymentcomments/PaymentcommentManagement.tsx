@@ -17,6 +17,7 @@ import { Badge } from '@/components/ui/badge';
 import { useFeatureAccess } from '@/hooks/useFeatureAccess';
 import { PermissionGuard } from '@/components/PermissionGuard';
 import { useTypedTranslation } from '@/hooks/useTypedTranslation';
+import { useServerSearch } from '@/hooks/crud/useServerSearch';
 
 const PaymentcommentManagement = () => {
   const { t } = useTypedTranslation('work');
@@ -45,20 +46,16 @@ const PaymentcommentManagement = () => {
   const deletePaymentcommentMutation = useDeletePaymentcomment();
 
   // Client-side filtering logic
+  // While searching: matches across ALL records (not just the first page), from the server.
+  const searchHits = useServerSearch<any>('work/api/payment-comments/', searchValue);
   const filteredData = useMemo(() => {
-    let results = [...(data.results || [])];
+    let results = [...((searchHits ?? data.results) || [])];
     
     // Search filter
-    if (searchValue) {
-      const searchLower = searchValue.toLowerCase();
-      results = results.filter(paymentcomment => 
-        paymentcomment.message.toLowerCase().includes(searchLower) ||
-        paymentcomment.payment.toString().includes(searchLower)
-      );
-    }
-    
+    // Search: done by the server across all records (searchHits).
+        
     return results;
-  }, [data.results, searchValue]);
+  }, [searchHits, data.results, searchValue]);
   
   // Client-side pagination
   const paginatedData = useMemo(() => {

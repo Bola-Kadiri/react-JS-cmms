@@ -18,6 +18,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useFeatureAccess } from '@/hooks/useFeatureAccess';
 import { PermissionGuard } from '@/components/PermissionGuard';
 import { useTypedTranslation } from '@/hooks/useTypedTranslation';
+import { useServerSearch } from '@/hooks/crud/useServerSearch';
 
 const BankaccountManagement = () => {
   const { t } = useTypedTranslation('accounts');
@@ -46,26 +47,21 @@ const BankaccountManagement = () => {
   const deleteBankaccountMutation = useDeleteBankaccount();
 
   // Client-side filtering logic
+  // While searching: matches across ALL records (not just the first page), from the server.
+  const searchHits = useServerSearch<any>('accounts/api/bank-accounts/', searchValue);
   const filteredData = useMemo(() => {
-    let results = [...(data.results || [])];
+    let results = [...((searchHits ?? data.results) || [])];
 
     // Search filter - search by bank, account_name, or account_number
-    if (searchValue) {
-      const searchLower = searchValue.toLowerCase();
-      results = results.filter(bankaccount =>
-        bankaccount.bank.toLowerCase().includes(searchLower) ||
-        bankaccount.account_name.toLowerCase().includes(searchLower) ||
-        bankaccount.account_number.toLowerCase().includes(searchLower)
-      );
-    }
-
+    // Search: done by the server across all records (searchHits).
+    
     // Status filter
     if (statusFilter && statusFilter !== 'all') {
       results = results.filter(bankaccount => bankaccount.status === statusFilter);
     }
 
     return results;
-  }, [data.results, searchValue, statusFilter]);
+  }, [searchHits, data.results, searchValue, statusFilter]);
 
   // Client-side pagination
   const paginatedData = useMemo(() => {

@@ -23,6 +23,7 @@ import { useTypedTranslation } from '@/hooks/useTypedTranslation';
 import { useFormatters } from '@/utils/formatters';
 import { useFeatureAccess } from '@/hooks/useFeatureAccess';
 import { PermissionGuard } from '@/components/PermissionGuard';
+import { useServerSearch } from '@/hooks/crud/useServerSearch';
 
 const AssetManagement = () => {
   const navigate = useNavigate();
@@ -82,17 +83,14 @@ const AssetManagement = () => {
   };
 
   // Client-side filtering logic
+  // While searching: matches across ALL records (not just the first page), from the server.
+  const searchHits = useServerSearch<any>('asset_inventory/api/assets/', searchValue);
   const filteredData = useMemo(() => {
-    let results = [...(data.results || [])];
+    let results = [...((searchHits ?? data.results) || [])];
     
     // Search filter
-    if (searchValue) {
-      const searchLower = searchValue.toLowerCase();
-      results = results.filter(asset => 
-        asset.asset_name?.toLowerCase().includes(searchLower)
-      );
-    }
-    
+    // Search: done by the server across all records (searchHits).
+        
     // Condition filter (using statusFilter variable for condition)
     if (statusFilter) {
       results = results.filter(asset => asset.condition === statusFilter);
@@ -114,7 +112,7 @@ const AssetManagement = () => {
     }
     
     return results;
-  }, [data.results, searchValue, statusFilter, typeFilter, categoryFilter, subcategoryFilter]);
+  }, [searchHits, data.results, searchValue, statusFilter, typeFilter, categoryFilter, subcategoryFilter]);
   
   // Client-side pagination
   const paginatedData = useMemo(() => {

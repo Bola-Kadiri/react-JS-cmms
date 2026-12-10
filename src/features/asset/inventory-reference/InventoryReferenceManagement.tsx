@@ -38,6 +38,8 @@ import { useTypedTranslation } from '@/hooks/useTypedTranslation';
 export const InventoryReferenceManagement: React.FC = () => {
   const { t } = useTypedTranslation('assets');
   const [searchTerm, setSearchTerm] = useState('');
+  // The search is applied when the user presses Enter.
+  const [appliedSearch, setAppliedSearch] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const [deleteId, setDeleteId] = useState<string | null>(null);
 
@@ -59,8 +61,8 @@ export const InventoryReferenceManagement: React.FC = () => {
   };
 
   const filteredData = inventoryReferencesData?.results.filter((item) =>
-    item.category_detail.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    item.subcategory_detail.name.toLowerCase().includes(searchTerm.toLowerCase())
+    item.category_detail.name.toLowerCase().includes(appliedSearch.toLowerCase()) ||
+    item.subcategory_detail.name.toLowerCase().includes(appliedSearch.toLowerCase())
   ) || [];
 
   const itemsPerPage = 10;
@@ -109,6 +111,8 @@ export const InventoryReferenceManagement: React.FC = () => {
                 <Input
                   placeholder={t('inventoryRef.searchPlaceholder')}
                   value={searchTerm}
+                  onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); setAppliedSearch(searchTerm.trim()); } }}
+                  title="Press Enter to search"
                   onChange={(e) => handleSearch(e.target.value)}
                   className="pl-10"
                 />

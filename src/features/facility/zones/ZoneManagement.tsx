@@ -16,6 +16,7 @@ import { Zone } from '@/types/zone';
 import { ZoneQueryParams } from '@/services/zonesApi';
 import { Facility } from '@/types/facility';
 import { useTypedTranslation } from '@/hooks/useTypedTranslation';
+import { useServerSearch } from '@/hooks/crud/useServerSearch';
 
 type SortField = 'code' | 'name' | 'facility';
 type SortDirection = 'asc' | 'desc';
@@ -79,23 +80,14 @@ const ZoneManagement = () => {
   };
 
   // Client-side filtering and sorting logic
+  // While searching: matches across ALL records (not just the first page), from the server.
+  const searchHits = useServerSearch<any>('facility/api/api/zones/', searchValue);
   const filteredAndSortedData = useMemo(() => {
-    let results = [...(data.results || [])];
+    let results = [...((searchHits ?? data.results) || [])];
     
     // Search filter
-    if (searchValue) {
-      const searchLower = searchValue.toLowerCase();
-      results = results.filter(zone => {
-        const facilityName = getFacilityName(zone.facility).toLowerCase();
+    // Search: done by the server across all records (searchHits).
         
-        return (
-          zone.code.toLowerCase().includes(searchLower) ||
-          zone.name.toLowerCase().includes(searchLower) ||
-          facilityName.includes(searchLower)
-        );
-      });
-    }
-    
     // Facility filter
     if (facilityFilter) {
       results = results.filter(zone => getFacilityName(zone.facility) === facilityFilter);
@@ -129,7 +121,7 @@ const ZoneManagement = () => {
     });
     
     return results;
-  }, [data.results, searchValue, facilityFilter, sortField, sortDirection, facilities]);
+  }, [searchHits, data.results, searchValue, facilityFilter, sortField, sortDirection, facilities]);
   
   // Client-side pagination
   const paginatedData = useMemo(() => {

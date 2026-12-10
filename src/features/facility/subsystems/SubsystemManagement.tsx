@@ -12,6 +12,7 @@ import { Pagination } from '@/components/Pagination';
 import { useSubsystemsQuery, useDeleteSubsystem } from '@/hooks/subsystem/useSubsystemQueries';
 import { Subsystem } from '@/types/subsystem';
 import { useTypedTranslation } from '@/hooks/useTypedTranslation';
+import { useServerSearch } from '@/hooks/crud/useServerSearch';
 
 type SortField = 'name' | 'building_code' | 'building_name' | 'created_at';
 type SortDirection = 'asc' | 'desc';
@@ -60,24 +61,14 @@ const SubsystemManagement = () => {
   }, [data.results]);
 
   // Client-side filtering and sorting logic
+  // While searching: matches across ALL records (not just the first page), from the server.
+  const searchHits = useServerSearch<any>('facility/api/api/subsystems/', searchValue);
   const filteredAndSortedData = useMemo(() => {
-    let results = [...(data.results || [])];
+    let results = [...((searchHits ?? data.results) || [])];
     
     // Search filter
-    if (searchValue) {
-      const searchLower = searchValue.toLowerCase();
-      results = results.filter(subsystem => {
-        const buildingName = subsystem.building_detail?.name?.toLowerCase() || '';
-        const buildingCode = subsystem.building_detail?.code?.toLowerCase() || '';
+    // Search: done by the server across all records (searchHits).
         
-        return (
-          subsystem.name.toLowerCase().includes(searchLower) ||
-          buildingName.includes(searchLower) ||
-          buildingCode.includes(searchLower)
-        );
-      });
-    }
-    
     // Building filter
     if (buildingFilter) {
       results = results.filter(subsystem => subsystem.building_detail?.name === buildingFilter);
@@ -122,7 +113,7 @@ const SubsystemManagement = () => {
     });
     
     return results;
-  }, [data.results, searchValue, buildingFilter, sortField, sortDirection]);
+  }, [searchHits, data.results, searchValue, buildingFilter, sortField, sortDirection]);
   
   // Client-side pagination
   const paginatedData = useMemo(() => {

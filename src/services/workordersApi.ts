@@ -149,10 +149,16 @@ export interface FinalApproversResponse {
   approvers: { id: number; name: string; email: string }[];
 }
 
-/** The Approver a Raise Payment bill at this facility goes to (from the Approval Matrix), or null. */
+/**
+ * Who a Raise Payment bill at this facility can go to: `approvers` linked to the facility, and
+ * `approver`, the Approval Matrix's Approver (the default). Empty `approvers` = any Approver.
+ */
 export const getLocationApprover = async (
   facilityId: number,
-): Promise<{ approver: { id: number; name: string; email: string } | null }> => {
+): Promise<{
+  approver: { id: number; name: string; email: string } | null;
+  approvers: { id: number; name: string; email: string }[];
+}> => {
   const response = await api.get(`${WORKORDERS_API_BASE}/location-approver/`, { params: { facility: facilityId } });
   return response.data;
 };

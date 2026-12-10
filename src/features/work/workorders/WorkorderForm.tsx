@@ -182,8 +182,9 @@ const WorkorderForm = () => {
     ? `NGN ${Number(finalApproversData.threshold).toLocaleString('en-NG')}`
     : 'NGN 500,000';
 
-  // A new Raise Payment bill goes to the location's Approver from the Approval Matrix (the backend
-  // applies it too). The Requester chooses only where the location has none set yet.
+  // A new Raise Payment bill goes to one of the location's Approvers (linked to the facility on their
+  // profile); the Approval Matrix's Approver is selected by default. Where nobody is linked, any
+  // Approver may be chosen. The backend checks the choice too.
   const { data: locationApproverData } = useQuery({
     queryKey: ['location-approver', selectedFacility],
     queryFn: () => getLocationApprover(Number(selectedFacility)),
@@ -191,9 +192,19 @@ const WorkorderForm = () => {
     staleTime: 60000,
   });
   const locationApprover = isRaisePayment && !isEditMode ? locationApproverData?.approver ?? null : null;
+  const locationApprovers = isRaisePayment && !isEditMode ? locationApproverData?.approvers ?? [] : [];
+  const approverOptions: { id: number; name: string; email: string }[] =
+    locationApprovers.length > 0 ? locationApprovers : (approvers as any[]);
   useEffect(() => {
-    if (locationApprover) workorderForm.setValue('approver', locationApprover.id, { shouldValidate: true });
-  }, [locationApprover, workorderForm]);
+    if (!locationApproverData || isEditMode || !isRaisePayment) return;
+    const current = workorderForm.getValues('approver');
+    const stillAllowed = locationApprovers.length === 0 || locationApprovers.some((a) => a.id === current);
+    if (locationApprover && (!current || !stillAllowed)) {
+      workorderForm.setValue('approver', locationApprover.id, { shouldValidate: true });
+    } else if (!stillAllowed) {
+      workorderForm.setValue('approver', undefined as any, { shouldValidate: false });
+    }
+  }, [locationApproverData]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const {
     data: workorderData,
@@ -1427,25 +1438,26 @@ const WorkorderForm = () => {
                           {t('workOrder.form.knownCostApproverLabel')}{selectedReviewers?.length > 0 ? <span className="text-red-500 ml-1">*</span> : null}
                         </FormLabel>
                         <Select onValueChange={(v) => field.onChange(Number(v))} value={field.value?.toString()}
-                                disabled={!selectedReviewers?.length || !!locationApprover}>
+                                disabled={!selectedReviewers?.length}>
                           <FormControl>
                             <SelectTrigger className="h-10">
                               <SelectValue placeholder={!selectedReviewers?.length ? t('workOrder.form.selectReviewerFirst') : t('workOrder.form.selectApprover')} />
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent>
-                            {(approvers as any[]).map((approver: any) => (
+                            {approverOptions.map((approver) => (
                               <SelectItem key={approver.id} value={String(approver.id)}>
                                 {approver.name} — {approver.email}
+                                {locationApprover?.id === approver.id ? ' (Approval Matrix)' : ''}
                               </SelectItem>
                             ))}
-                            {locationApprover && !(approvers as any[]).some((a: any) => a.id === locationApprover.id) && (
-                              <SelectItem value={String(locationApprover.id)}>{locationApprover.name} — {locationApprover.email}</SelectItem>
-                            )}
                           </SelectContent>
                         </Select>
-                        {locationApprover && (
-                          <p className="text-xs text-gray-500">The Approver for this location, from the Approval Matrix.</p>
+                        {locationApprovers.length > 0 && (
+                          <p className="text-xs text-gray-500">
+                            Approvers for this location.
+                            {locationApprover ? ' The Approval Matrix Approver is selected; you can choose another.' : ''}
+                          </p>
                         )}
                         <FormMessage />
                       </FormItem>

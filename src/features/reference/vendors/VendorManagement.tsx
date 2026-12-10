@@ -19,6 +19,7 @@ import { useFeatureAccess } from '@/hooks/useFeatureAccess';
 import { PermissionGuard } from '@/components/PermissionGuard';
 import { useTypedTranslation } from '@/hooks/useTypedTranslation';
 import SuperAdminOnly from '@/components/SuperAdminOnly';
+import { useServerSearch } from '@/hooks/crud/useServerSearch';
 
 const VendorManagement = () => {
   const { t } = useTypedTranslation('accounts');
@@ -45,16 +46,22 @@ const VendorManagement = () => {
 
   const deleteVendorMutation = useDeleteVendor();
 
-  const filteredData = useMemo(() => {
-    let results = [...(data.results || [])];
+  // Searches every vendor on the server, not just the first page loaded.
+  const searchHits = useServerSearch<Vendor>('accounts/api/vendors/', searchValue);
 
-    if (searchValue) {
+  const filteredData = useMemo(() => {
+    let results = [...(searchHits ?? data.results ?? [])];
+
+    // Waiting for the server's matches: filter what is loaded. Null-safe: a vendor without an
+    // email, bank or account name must not crash the page.
+    if (searchValue && !searchHits) {
       const searchLower = searchValue.toLowerCase();
+      const text = (v: unknown) => String(v ?? '').toLowerCase();
       results = results.filter(vendor =>
-        vendor.name.toLowerCase().includes(searchLower) ||
-        vendor.email.toLowerCase().includes(searchLower) ||
-        vendor.bank.toLowerCase().includes(searchLower) ||
-        vendor.account_name.toLowerCase().includes(searchLower)
+        text(vendor.name).includes(searchLower) ||
+        text(vendor.email).includes(searchLower) ||
+        text(vendor.bank).includes(searchLower) ||
+        text(vendor.account_name).includes(searchLower)
       );
     }
 
@@ -67,7 +74,7 @@ const VendorManagement = () => {
     }
 
     return results;
-  }, [data.results, searchValue, statusFilter, typeFilter]);
+  }, [data.results, searchHits, searchValue, statusFilter, typeFilter]);
 
   const paginatedData = useMemo(() => {
     const startIndex = (page - 1) * pageSize;

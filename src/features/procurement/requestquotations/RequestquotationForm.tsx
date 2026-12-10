@@ -479,7 +479,7 @@ const RequestquotationForm = () => {
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                           {vendors
                             .filter(vendor => !vendorFilter.trim() || field.value.includes(vendor.id)
-                              || vendor.name.toLowerCase().includes(vendorFilter.trim().toLowerCase()))
+                              || String(vendor.name ?? '').toLowerCase().includes(vendorFilter.trim().toLowerCase()))
                             .map(vendor => (
                             <div key={vendor.id} className="flex items-start space-x-2">
                               <Checkbox 
